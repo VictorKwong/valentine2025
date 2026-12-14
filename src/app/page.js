@@ -1,197 +1,333 @@
+
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import FloatingHearts from "./components/FloatingHearts";
-import MouseHearts from "./components/MouseHearts";
+import { useState } from "react";
+
+const verses = [
+  {
+    reference: "Philippians 4:13",
+    text: "I can do all things through Christ which strengtheneth me."
+  },
+  {
+    reference: "Proverbs 16:3",
+    text: "Commit thy works unto the LORD, and thy thoughts shall be established."
+  },
+  {
+    reference: "Matthew 6:33",
+    text: "But seek ye first the kingdom of God, and his righteousness."
+  },
+  {
+    reference: "Joshua 1:9",
+    text: "Be strong and of a good courage; be not afraid."
+  },
+  {
+    reference: "Galatians 6:9",
+    text: "Let us not be weary in well doing: for in due season we shall reap."
+  },
+  {
+    reference: "Colossians 3:23",
+    text: "Whatsoever ye do, do it heartily, as to the Lord."
+  },
+  {
+    reference: "Isaiah 40:31",
+    text: "They that wait upon the LORD shall renew their strength."
+  }
+];
+
+const goals = [
+  { category: "FAITH", text: "Read the Bible and spend time with God" },
+  { category: "HEALTH", text: "Exercise and take care of my body" },
+  { category: "HEALTH", text: "Eat well and get enough sleep" },
+  { category: "CAREER", text: "Develop my skills and career" },
+  { category: "CHARACTER", text: "Build meaningful relationships" },
+  { category: "CHARACTER", text: "Practice gratitude and self-discipline" }
+];
 
 export default function Home() {
-  const [showCelebration, setShowCelebration] = useState(false);
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [noClickCount, setNoClickCount] = useState(0);
-  const [hoverCount, setHoverCount] = useState(0);
-  const [teleportEnabled, setTeleportEnabled] = useState(true);
-  const [isNoButtonDisabled, setIsNoButtonDisabled] = useState(false);
-  const [countdown, setCountdown] = useState(null);
-  const [isNoButtonFading, setIsNoButtonFading] = useState(false);
-  const [isNoButtonHidden, setIsNoButtonHidden] = useState(false);
-  const [isClient, setIsClient] = useState(false);
-  const [specialMessage, setSpecialMessage] = useState("");
+  const [verseIndex, setVerseIndex] = useState(new Date().getDay());
+  const [completed, setCompleted] = useState([]);
+  const [reflection, setReflection] = useState("");
 
-  const noButtonRef = useRef(null);
+  const todayVerse = verses[verseIndex % verses.length];
 
-  const questions = [
-    "Would you like to celebrate this special day with me? 💖",
-    "Are you absolutely, 100%, without a doubt sure? 🤔",
-    "Wait, have you thought this through? 😳",
-    "Are you really going to break my heart like this? 😭",
-    "Okay, what if I give you a cookie? 🍪",
-    "Hold on... are you even reading these questions? 👀",
-    "What if I told you there's a surprise at the end? 🎁"
-  ];
+  const today = new Date().toLocaleDateString("en-CA", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  const handleAnswer = (answer) => {
-    if (answer === "yes") {
-      setShowCelebration(true);
-    } else if (answer === "no") {
-      if (questionIndex < questions.length - 1) {
-        setQuestionIndex(questionIndex + 1);
-        setNoClickCount(noClickCount + 1);
-        setCountdown(null); // Reset countdown
-      } else {
-        setSpecialMessage("I coded this to make a special Valentine's Day for you, Claire! 約翰一書4章19節 - 我們愛， 因為神先愛我們。🦊");
-        setShowCelebration(false);
-        setNoClickCount(0);
-      }
-    }
+  const toggleGoal = (goal) => {
+    setCompleted(prev =>
+      prev.includes(goal)
+        ? prev.filter(item => item !== goal)
+        : [...prev, goal]
+    );
   };
 
-  const isFirstThreeQuestions = questionIndex < 3;
-  const getYesScale = isFirstThreeQuestions ? Math.min(1 + 0.1 * noClickCount, 1.5) : 1;
-  const getNoScale = isFirstThreeQuestions ? Math.max(1 - 0.1 * noClickCount, 0.5) : 1;
-
-  const isSwapped = questionIndex !== 0 && [2, 8].includes(questionIndex);
-  const buttonContainerStyle = {
-    display: "flex",
-    flexDirection: isSwapped ? "row-reverse" : "row",
-    justifyContent: "center",
-    gap: "20px",
-    marginTop: "30px",
-  };
-
-  const teleportNoButton = () => {
-    const isMobile = window.innerWidth <= 768;  // Consider width <= 768px as mobile
-    if (!teleportEnabled || questionIndex !== questions.length - 1) return;
-  
-    if (!isMobile) {
-      // For desktop: teleport the button randomly
-      if (noButtonRef.current) {
-        const randomX = Math.random() * (window.innerWidth - 150);
-        const randomY = Math.random() * (window.innerHeight - 50);
-        noButtonRef.current.style.position = "absolute";
-        noButtonRef.current.style.left = `${randomX}px`;
-        noButtonRef.current.style.top = `${randomY}px`;
-      }
-    } else {
-      // For mobile: avoid teleportation or provide a simpler behavior
-      noButtonRef.current.blur();
-      setIsNoButtonDisabled(true);
-      setTimeout(() => {
-        setIsNoButtonDisabled(false);  // Allow button click after a short delay
-      }, 200);
-    }
-
-    setHoverCount((prev) => {
-      const newCount = prev + 1;
-      if (newCount >= 5) setTeleportEnabled(false);
-      return newCount;
-    });
-  };
-
-  const fakeNoText = [3].includes(questionIndex) ? "Maybe" : "No";
-
-  useEffect(() => {
-    if ([4].includes(questionIndex)) {
-      let timeLeft = 5;
-      setCountdown(timeLeft);
-      const timer = setInterval(() => {
-        timeLeft -= 1;
-        setCountdown(timeLeft);
-        if (timeLeft <= 0) {
-          clearInterval(timer);
-          setIsNoButtonFading(true);
-        }
-      }, 1000);
-      return () => clearInterval(timer);
-    } else {
-      setCountdown(null);
-      setIsNoButtonFading(false);
-    }
-  }, [questionIndex]);
-
-  useEffect(() => {
-    if (isNoButtonFading) {
-      const timer = setTimeout(() => {
-        setIsNoButtonHidden(true);
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [isNoButtonFading]);
-
-  useEffect(() => {
-    if (questionIndex === questions.length - 1) {
-      teleportNoButton();
-    }
-  }, [questionIndex]);
-
-  if (!isClient) {
-    return null;
-  }
+  const progress = Math.round(
+    (completed.length / goals.length) * 100
+  );
 
   return (
-    <div className="container" style={{ textAlign: "center", padding: "50px", fontFamily: "'Poppins', sans-serif" }}>
-      <FloatingHearts />
-      <MouseHearts />
-      <h1 style={{ fontSize: "2.8rem", color: "#F56C99", marginBottom: "20px" }}>Victor🤖: 情人節快樂🌹🌼, Claire!</h1>
-      <p style={{ fontSize: "1.3rem", color: "#F56C99", marginBottom: "30px", fontWeight: "bold"}}>每一次見到都能感受到溫暖，願我哋起耶穌🙏嘅帶領下，一齊啟發更多美好嘅回憶，勇敢迎接每一個明天。🌹✨</p>
+    <main className="journal">
 
-      {questionIndex < questions.length && !showCelebration && (
-        <div style={{ marginTop: "30px" }}>
-          <p style={{ fontSize: "1.5rem", color: "#F56C99", fontWeight: "600" }}>{questions[questionIndex]}</p>
-          {countdown !== null && (
-            <p style={{ fontSize: "1.2rem", color: "red" }}>Timer: {countdown}s</p>
-          )}
-          <div style={buttonContainerStyle}>
-            <button
-              onClick={() => handleAnswer("yes")}
-              className="yes"
-              style={{
-                transform: `scale(${getYesScale})`,
-                borderRadius: "50px",
-                cursor: "pointer",
-                boxShadow: "0px 4px 6px rgba(0, 0, 0, 0.2)",
-              }}
-            >
-              Yes
-            </button>
-            <button
-              ref={noButtonRef}
-              onClick={() => handleAnswer("no")}
-              className="no"
-              style={{
-                transform: `scale(${getNoScale})`,
-                opacity: isNoButtonFading ? 0 : 1,
-                display: isNoButtonHidden ? "none" : "inline-block",
-                borderRadius: "50px",
-                cursor: "pointer",
-                boxShadow: "0px 4px 6px rgba(0, 0, 0, 0.2)",
-              }}
-              onMouseEnter={teleportNoButton}
-              onTouchStart={teleportNoButton}
-              disabled={isNoButtonDisabled}
-            >
-              {fakeNoText}
-            </button>
+      {/* NAVIGATION */}
+      <nav className="nav">
+        <a href="#" className="brand">V<span>.</span></a>
+
+        <div className="nav-links">
+          <a href="#scripture">Scripture</a>
+          <a href="#growth">Growth</a>
+          <a href="#reflection">Reflection</a>
+        </div>
+
+        <span className="nav-status">✦ WALKING BY FAITH</span>
+      </nav>
+
+      {/* HERO */}
+      <section className="hero">
+
+        <div className="hero-content">
+          <p className="eyebrow">A NEW SEASON BEGINS · 2026</p>
+
+          <h1>
+            Becoming the man
+            <br />
+            <em>God calls me to be.</em>
+          </h1>
+
+          <p className="hero-description">
+            My past does not define me. My future is in God's hands.
+            Every day is an opportunity to grow in faith, strengthen
+            my character, and build a meaningful life.
+          </p>
+
+          <div className="hero-actions">
+            <a href="#growth" className="primary-btn">
+              Begin today's journey ↗
+            </a>
+            <span className="hero-date">{today}</span>
           </div>
         </div>
-      )}
 
-      {specialMessage && !showCelebration && (
-        <div className="special-message" style={{ marginTop: "30px", padding: "20px", backgroundColor: "#FFC1C1", borderRadius: "10px", color: "#333" }}>
-          <h2 style={{ fontSize: "1.5rem", color: "#F56C99" }}>{specialMessage}</h2>
+        <div className="hero-image">
+          <div className="image-overlay">
+            <span>FAITH OVER FEAR.</span>
+            <span>GRACE OVER PERFECTION.</span>
+          </div>
         </div>
-      )}
 
-      {showCelebration && (
-        <div className="celebration" style={{ marginTop: "30px", padding: "30px", backgroundColor: "#FFEBEB", borderRadius: "10px", color: "#333", boxShadow: "0px 10px 15px rgba(0, 0, 0, 0.1)" }}>
-          <h2 style={{ fontSize: "2rem", color: "#F56C99" }}>🎉 Celebrate with you Claire! 💕🐝🦊 🎉</h2>
-          <p style={{ fontSize: "1.2rem", color: "#F56C99" }}>哥林多前書 - 13章4節📖</p>
-          <p style={{ fontSize: "1.2rem", color: "#F56C99" }}>愛 是 恆 久 忍 耐 ， 又 有 恩 慈 ； 愛 是 不 嫉 妒 ； 愛 是 不 自 誇 ， 不 張 狂 ，</p>
+      </section>
+
+      {/* SCRIPTURE */}
+      <section className="scripture-section" id="scripture">
+
+        <div className="section-heading">
+          <span className="eyebrow">01 — SPIRITUAL FOUNDATION</span>
+          <h2>Rooted in His Word.</h2>
+          <p>Let Scripture guide the way I live each day.</p>
         </div>
-      )}
-    </div>
+
+        <div className="verse-card">
+
+          <div className="verse-top">
+            <span>✦ WORD OF GOD</span>
+            <span>DAILY SCRIPTURE</span>
+          </div>
+
+          <div className="verse-content">
+            <span className="quote-mark">“</span>
+
+            <h3>{todayVerse.text}</h3>
+
+            <p>{todayVerse.reference}</p>
+
+            <button
+              className="text-btn"
+              onClick={() =>
+                setVerseIndex(prev => (prev + 1) % verses.length)
+              }
+            >
+              Explore another verse ↗
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      {/* FOUR PILLARS */}
+      <section className="pillars-section">
+
+        <div className="section-heading">
+          <span className="eyebrow">02 — THE FOUNDATION</span>
+          <h2>Four pillars. One purpose.</h2>
+          <p>Building a life that reflects my faith.</p>
+        </div>
+
+        <div className="pillars-grid">
+
+          <article className="pillar">
+            <span className="pillar-number">01</span>
+            <span className="pillar-icon">✝</span>
+            <h3>Faith</h3>
+            <p>Seek God first. Read Scripture, pray, worship, and grow closer to Him.</p>
+            <span className="pillar-caption">SPIRITUAL GROWTH</span>
+          </article>
+
+          <article className="pillar">
+            <span className="pillar-number">02</span>
+            <span className="pillar-icon">↗</span>
+            <h3>Health</h3>
+            <p>Build a stronger body through exercise, nutrition, rest, and consistency.</p>
+            <span className="pillar-caption">PHYSICAL WELLNESS</span>
+          </article>
+
+          <article className="pillar">
+            <span className="pillar-number">03</span>
+            <span className="pillar-icon">⌘</span>
+            <h3>Career</h3>
+            <p>Develop my skills, embrace opportunities, and work with excellence.</p>
+            <span className="pillar-caption">PROFESSIONAL GROWTH</span>
+          </article>
+
+          <article className="pillar">
+            <span className="pillar-number">04</span>
+            <span className="pillar-icon">♡</span>
+            <h3>Character</h3>
+            <p>Practice humility, courage, kindness, discipline, and meaningful relationships.</p>
+            <span className="pillar-caption">PERSONAL DEVELOPMENT</span>
+          </article>
+
+        </div>
+      </section>
+
+      {/* DAILY CHECKLIST */}
+      <section className="growth-section" id="growth">
+
+        <div className="section-heading">
+          <span className="eyebrow">03 — DAILY DISCIPLINE</span>
+          <h2>Progress, not perfection.</h2>
+          <p>Small consistent actions create meaningful change.</p>
+        </div>
+
+        <div className="growth-card">
+
+          <div className="growth-top">
+            <div>
+              <span className="eyebrow">TODAY'S COMMITMENT</span>
+              <h3>My daily growth.</h3>
+            </div>
+
+            <div className="progress-number">
+              {progress}<span>%</span>
+            </div>
+          </div>
+
+          <div className="progress-track">
+            <div
+              className="progress-fill"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <div className="goal-list">
+            {goals.map((goal, index) => (
+              <label
+                key={goal.text}
+                className={`goal-item ${
+                  completed.includes(goal.text) ? "goal-done" : ""
+                }`}
+              >
+                <span className="goal-index">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+
+                <input
+                  type="checkbox"
+                  checked={completed.includes(goal.text)}
+                  onChange={() => toggleGoal(goal.text)}
+                />
+
+                <span className="goal-text">{goal.text}</span>
+
+                <span className="goal-category">
+                  {goal.category}
+                </span>
+              </label>
+            ))}
+          </div>
+
+          <p className="growth-note">
+            {completed.length === goals.length
+              ? "Beautiful work. Give thanks to God for today's progress. ✦"
+              : "Be faithful in the little things."}
+          </p>
+
+        </div>
+      </section>
+
+      {/* REFLECTION */}
+      <section className="reflection-section" id="reflection">
+
+        <div className="reflection-intro">
+          <span className="eyebrow">04 — END OF DAY</span>
+          <h2>Pause. Reflect. Give thanks.</h2>
+          <p>
+            Every day has something to teach me.
+            Take a moment to reflect on today's journey.
+          </p>
+        </div>
+
+        <div className="reflection-card">
+          <label htmlFor="reflection">
+            TODAY'S JOURNAL
+          </label>
+
+          <textarea
+            id="reflection"
+            value={reflection}
+            onChange={e => setReflection(e.target.value)}
+            placeholder="What am I grateful for today? What did I learn? How can I grow tomorrow?"
+          />
+
+          <p className="reflection-hint">
+            A little progress each day adds up to remarkable results.
+          </p>
+        </div>
+
+      </section>
+
+      {/* FINAL DECLARATION */}
+      <footer className="footer">
+
+        <span className="eyebrow">MY DECLARATION</span>
+
+        <h2>
+          The past is behind me.
+          <br />
+          <em>My purpose is ahead of me.</em>
+        </h2>
+
+        <p>
+          I will not chase the past or compare my journey with others.
+          I will work hard, love sincerely, walk humbly, and trust
+          God's timing. I will build my life with faith, one day at a time.
+        </p>
+
+        <div className="footer-divider" />
+
+        <h3>JESUS FIRST. ALWAYS.</h3>
+        <span className="footer-small">
+          BUILT WITH FAITH · STRENGTHENED BY DISCIPLINE · GUIDED BY GOD
+        </span>
+
+        <span className="copyright">
+          © 2026 · A NEW BEGINNING
+        </span>
+
+      </footer>
+
+    </main>
   );
 }
